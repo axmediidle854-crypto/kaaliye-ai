@@ -31,7 +31,7 @@ interface Product {
 export default function Dashboard() {
   const [emailInput, setEmailInput] = useState("");
   const [bizNameInput, setBizNameInput] = useState("");
-  const [categoryInput, setCategoryInput] = useState("Dhar & Kabo");
+  const [categoryInput, setCategoryInput] = useState("Huteelo & Dalxiis");
   const [isRegistering, setIsRegistering] = useState(false);
 
   const [business, setBusiness] = useState<Business | null>(null);
