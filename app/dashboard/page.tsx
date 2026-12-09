@@ -9,6 +9,17 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
+interface Business {
+  id: string;
+  owner_email: string;
+  business_name: string;
+  category: string;
+  whatsapp_phone_id: string | null;
+  subscription_status: string;
+  monthly_fee: number;
+  expires_at: string;
+}
+
 interface Product {
   id: string;
   name: string;
@@ -18,6 +29,15 @@ interface Product {
 }
 
 export default function Dashboard() {
+  const [emailInput, setEmailInput] = useState("");
+  const [bizNameInput, setBizNameInput] = useState("");
+  const [categoryInput, setCategoryInput] = useState("Dhar & Kabo");
+  const [isRegistering, setIsRegistering] = useState(false);
+
+  const [business, setBusiness] = useState<Business | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
+
   const [products, setProducts] = useState<Product[]>([]);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
@@ -27,25 +47,91 @@ export default function Dashboard() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    fetchProducts();
+    const savedEmail = localStorage.getItem("kaaliye_biz_email");
+    if (savedEmail) {
+      loadBusiness(savedEmail);
+    }
   }, []);
 
-  async function fetchProducts() {
+  async function loadBusiness(email: string) {
+    setAuthLoading(true);
+    setAuthError("");
+    const { data, error } = await supabase
+      .from("businesses")
+      .select("*")
+      .eq("owner_email", email.trim().toLowerCase())
+      .single();
+
+    setAuthLoading(false);
+    if (error || !data) {
+      setAuthError("Email-kan lama diiwaangelin. Fadlan dooro 'Is Diiwaangeli'.");
+      localStorage.removeItem("kaaliye_biz_email");
+      return;
+    }
+
+    setBusiness(data);
+    localStorage.setItem("kaaliye_biz_email", data.owner_email);
+    fetchProducts(data.id);
+  }
+
+  async function handleAuthSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanEmail = emailInput.trim().toLowerCase();
+    if (!cleanEmail) return;
+
+    if (!isRegistering) {
+      await loadBusiness(cleanEmail);
+      return;
+    }
+
+    if (!bizNameInput.trim()) {
+      setAuthError("Fadlan geli magaca ganacsigaaga.");
+      return;
+    }
+
+    setAuthLoading(true);
+    setAuthError("");
+
+    const { data, error } = await supabase
+      .from("businesses")
+      .insert([
+        {
+          owner_email: cleanEmail,
+          business_name: bizNameInput.trim(),
+          category: categoryInput,
+        },
+      ])
+      .select()
+      .single();
+
+    setAuthLoading(false);
+    if (error) {
+      setAuthError("Email-kan horay ayaa loo diiwaangeliyay ama cilad ayaa dhacday.");
+    } else if (data) {
+      setBusiness(data);
+      localStorage.setItem("kaaliye_biz_email", data.owner_email);
+      fetchProducts(data.id);
+    }
+  }
+
+  async function fetchProducts(bizId: string) {
     const { data, error } = await supabase
       .from("products")
       .select("*")
+      .eq("business_id", bizId)
       .order("created_at", { ascending: false });
     if (!error && data) setProducts(data);
   }
 
   async function handleAddProduct(e: React.FormEvent) {
     e.preventDefault();
-    if (!name || !price) return;
+    if (!name || !price || !business) return;
     setLoading(true);
     setMessage("");
 
     const { error } = await supabase.from("products").insert([
       {
+        business_id: business.id,
         name,
         price: parseFloat(price),
         description,
@@ -57,150 +143,145 @@ export default function Dashboard() {
     if (error) {
       setMessage("Khalad ayaa dhacay: " + error.message);
     } else {
-      setMessage("Alaabta si guul ah ayaa loo kaydiyay!");
+      setMessage("Si guul ah ayaa loo kaydiyay!");
       setName("");
       setPrice("");
       setDescription("");
       setImageUrl("");
-      fetchProducts();
+      fetchProducts(business.id);
     }
   }
 
   async function handleDelete(id: string) {
+    if (!business) return;
     await supabase.from("products").delete().eq("id", id);
-    fetchProducts();
+    fetchProducts(business.id);
   }
 
-  return (
-    <main className="min-h-screen bg-slate-950 text-white">
-      <header className="border-b border-white/10 bg-slate-900/60 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-950">
+  function handleLogout() {
+    localStorage.removeItem("kaaliye_biz_email");
+    setBusiness(null);
+    setProducts([]);
+  }
+
+  if (!business) {
+    return (
+      <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center px-6">
+        <div className="max-w-md w-full bg-slate-900 border border-white/10 p-8 rounded-3xl space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-2xl flex items-center justify-center mx-auto">
               K
             </div>
-            <h1 className="text-lg font-bold">Kaaliye AI — Dashboard-ka Ganacsiga</h1>
+            <h1 className="text-2xl font-bold">
+              {isRegistering ? "Fur Akoon Ganacsi Cusub" : "Soo Gal Dashboard-ka"}
+            </h1>
+            <p className="text-sm text-slate-400">
+              {isRegistering
+                ? "Hel 7 maalmood oo tijaabo bilaash ah (Kadib $40/bishii)"
+                : "Geli email-ka ganacsigaaga si aad u maamusho adeeggaaga"}
+            </p>
           </div>
-          <Link
-            href="/"
-            className="text-sm text-slate-300 hover:text-emerald-400 transition"
-          >
-            ← Ku noqo Bogga Hore
-          </Link>
-        </div>
-      </header>
 
-      <div className="max-w-6xl mx-auto px-6 py-10 grid lg:grid-cols-3 gap-8">
-        <div className="bg-slate-900 border border-white/10 p-6 rounded-2xl h-fit">
-          <h2 className="text-xl font-bold text-emerald-400 mb-4">Ku Dar Alaab Cusub</h2>
-          <form onSubmit={handleAddProduct} className="space-y-4">
+          <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm text-slate-300 mb-1">Magaca Alaabta *</label>
+              <label className="block text-sm text-slate-300 mb-1">Email-ka Ganacsiga *</label>
               <input
-                type="text"
+                type="email"
                 required
-                placeholder="Tusaale: Saacad Smart Watch"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none"
+                placeholder="tusaale: huteel@gmail.com"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white focus:border-emerald-500 outline-none"
               />
             </div>
 
-            <div>
-              <label className="block text-sm text-slate-300 mb-1">Qiimaha ($ USD) *</label>
-              <input
-                type="number"
-                step="0.01"
-                required
-                placeholder="25"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none"
-              />
-            </div>
+            {isRegistering && (
+              <>
+                <div>
+                  <label className="block text-sm text-slate-300 mb-1">Magaca Ganacsiga / Huteelka *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Tusaale: Damal Hotel / Hargeysa Fashion"
+                    value={bizNameInput}
+                    onChange={(e) => setBizNameInput(e.target.value)}
+                    className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white focus:border-emerald-500 outline-none"
+                  />
+                </div>
 
-            <div>
-              <label className="block text-sm text-slate-300 mb-1">Link-ga Sawirka (Image URL)</label>
-              <input
-                type="url"
-                placeholder="https://..."
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none"
-              />
-            </div>
+                <div>
+                  <label className="block text-sm text-slate-300 mb-1">Nooca Ganacsiga *</label>
+                  <select
+                    value={categoryInput}
+                    onChange={(e) => setCategoryInput(e.target.value)}
+                    className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white focus:border-emerald-500 outline-none"
+                  >
+                    <option value="Huteelo & Dalxiis">Huteelo &amp; Dalxiis (Hotels &amp; Rooms)</option>
+                    <option value="Dhar & Kabo">Dhar &amp; Kabo (Fashion)</option>
+                    <option value="Elektaroonik & Telefoono">Elektaroonik &amp; Telefoono</option>
+                    <option value="Maqaayad & Cunto">Maqaayad &amp; Cunto</option>
+                    <option value="Farmashiiye & Caafimaad">Farmashiiye &amp; Caafimaad</option>
+                    <option value="Guryo & Qalabka Guriga">Guryo &amp; Qalabka Guriga</option>
+                    <option value="Ganacsi Kale">Ganacsi Kale</option>
+                  </select>
+                </div>
+              </>
+            )}
 
-            <div>
-              <label className="block text-sm text-slate-300 mb-1">Faahfaahin Kooban</label>
-              <textarea
-                rows={3}
-                placeholder="Midabka, cabbirka, iyo tayada alaabta..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none"
-              />
-            </div>
+            {authError && (
+              <p className="text-sm text-red-400 text-center">{authError}</p>
+            )}
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl transition cursor-pointer disabled:opacity-50"
+              disabled={authLoading}
+              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3.5 rounded-xl transition cursor-pointer"
             >
-              {loading ? "Waa la kaydinayaa..." : "+ Kaydi Alaabta"}
+              {authLoading
+                ? "Sug wax yar..."
+                : isRegistering
+                ? "Samee Akoonka Ganacsiga →"
+                : "Soo Gal →"}
             </button>
-
-            {message && (
-              <p className="text-sm text-center text-emerald-400 pt-1">{message}</p>
-            )}
           </form>
-        </div>
 
-        <div className="lg:col-span-2 space-y-4">
-          <h2 className="text-xl font-bold">
-            Alaabta Bakhaarka Ku Jirta ({products.length})
-          </h2>
-
-          {products.length === 0 ? (
-            <div className="bg-slate-900/50 border border-white/10 rounded-2xl p-12 text-center text-slate-400">
-              Weli wax alaab ah kuma jirto bakhaarka. Ka bilow dhinaca bidix si aad ugu darto!
-            </div>
-          ) : (
-            <div className="grid sm:grid-cols-2 gap-4">
-              {products.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-slate-900 border border-white/10 rounded-2xl overflow-hidden flex flex-col justify-between"
-                >
-                  {item.image_url && (
-                    <img
-                      src={item.image_url}
-                      alt={item.name}
-                      className="w-full h-44 object-cover bg-slate-800"
-                    />
-                  )}
-                  <div className="p-5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-lg">{item.name}</h3>
-                      <span className="bg-emerald-500/20 text-emerald-300 font-bold px-3 py-1 rounded-lg text-sm">
-                        ${item.price}
-                      </span>
-                    </div>
-                    {item.description && (
-                      <p className="text-sm text-slate-400">{item.description}</p>
-                    )}
-                    <button
-                      onClick={() => handleDelete(item.id)}
-                      className="text-xs text-red-400 hover:text-red-300 pt-2 cursor-pointer"
-                    >
-                      Tirtir Alaabtan
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="text-center pt-2 border-t border-white/10">
+            <button
+              onClick={() => {
+                setIsRegistering(!isRegistering);
+                setAuthError("");
+              }}
+              className="text-sm text-emerald-400 hover:underline cursor-pointer"
+            >
+              {isRegistering
+                ? "Horay ma u lahayd akoon? Soo gal halkan"
+                : "Akoon ma lihid? Is diiwaangeli halkan (7 Maalmood Bilaash)"}
+            </button>
+          </div>
         </div>
-      </div>
-    </main>
-  );
-}
+      </main>
+    );
+  }
+
+  const isExpired =
+    business.subscription_status === "expired" ||
+    new Date(business.expires_at).getTime() < Date.now();
+
+  if (isExpired) {
+    return (
+      <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center px-6">
+        <div className="max-w-lg w-full bg-slate-900 border border-red-500/40 p-8 rounded-3xl text-center space-y-6">
+          <div className="w-16 h-16 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center text-3xl mx-auto">
+            !
+          </div>
+          <h1 className="text-2xl font-bold text-red-400">
+            Adeeggaaga Bisha Wuu Dhammaaday (Suspended)
+          </h1>
+          <p className="text-slate-300 leading-relaxed">
+            Mudane/Marwo <span className="font-bold text-white">{business.business_name}</span>, wakhtigii isticmaalka Kaaliye AI wuu dhammaaday. AI-ga WhatsApp-ka iyo Dashboard-ka si otomaatig ah ayaa loo hakiyay.
+          </p>
+          <div className="bg-slate-950 border border-white/10 p-5 rounded-2xl text-left space-y-2 text-sm">
+            <p className="text-emerald-400 font-bold text-base">
+              Qiimaha Bisha: ${business.monthly_fee} USD
+            </p>
+            <p className="text-slate-300">
