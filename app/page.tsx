@@ -3,7 +3,6 @@ import Link from "next/link";
 export default function Home() {
   return (
     <main className="min-h-screen bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 text-white flex flex-col justify-between">
-      {/* Header */}
       <header className="max-w-6xl mx-auto w-full px-6 py-6 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center font-bold text-slate-950 text-xl shadow-lg shadow-emerald-500/30">
@@ -19,10 +18,9 @@ export default function Home() {
         </Link>
       </header>
 
-      {/* Hero Section */}
       <section className="max-w-4xl mx-auto px-6 py-20 text-center space-y-8">
         <span className="inline-block bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-medium px-4 py-1.5 rounded-full">
-          Kaaliyaha Ganacsiga ee WhatsApp-ka & AI
+          Kaaliyaha Ganacsiga ee WhatsApp-ka &amp; AI
         </span>
 
         <h1 className="text-4xl md:text-6xl font-extrabold leading-tight tracking-tight">
@@ -42,7 +40,6 @@ export default function Home() {
           </Link>
         </div>
 
-        {/* Features */}
         <div className="grid md:grid-cols-3 gap-6 pt-14 text-left">
           <div className="bg-white/5 border border-white/10 p-6 rounded-2xl">
             <h3 className="font-bold text-lg text-emerald-400 mb-2">Jawaab Degdeg ah</h3>
@@ -65,9 +62,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="border-t border-white/10 py-6 text-center text-slate-400 text-sm">
-        © {new Date().getFullYear()} Kaaliye AI — Hargeysa & Geeska Afrika. Dhammaan xuquuqdu way dhowran tahay.
+        © 2026 Kaaliye AI — Hargeysa &amp; Geeska Afrika. Dhammaan xuquuqdu way dhowran tahay.
       </footer>
     </main>
   );
