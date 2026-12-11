@@ -143,40 +143,16 @@ export default function Dashboard() {
       <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-slate-900 border border-white/10 p-8 rounded-3xl space-y-6">
           <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-2xl flex items-center justify-center mx-auto">
-              K
-            </div>
-            <h1 className="text-2xl font-bold">
-              {isRegister ? "Fur Akoon Ganacsi Cusub" : "Soo Gal Dashboard-ka"}
-            </h1>
-            <p className="text-sm text-slate-400">
-              {isRegister ? "7 maalmood oo tijaabo bilaash ah (Kadib $40/bishii)" : "Geli email-ka ganacsigaaga"}
-            </p>
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-2xl flex items-center justify-center mx-auto">K</div>
+            <h1 className="text-2xl font-bold">{isRegister ? "Fur Akoon Ganacsi Cusub" : "Soo Gal Dashboard-ka"}</h1>
+            <p className="text-sm text-slate-400">{isRegister ? "7 maalmood oo tijaabo bilaash ah ($40/bishii)" : "Geli email-ka ganacsigaaga"}</p>
           </div>
           <form onSubmit={onAuth} className="space-y-4">
-            <input
-              type="email"
-              required
-              placeholder="Email-ka ganacsiga (tusaale: huteel@gmail.com)"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white outline-none"
-            />
+            <input type="email" required placeholder="Email-ka ganacsiga (tusaale: huteel@gmail.com)" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white outline-none" />
             {isRegister && (
               <>
-                <input
-                  type="text"
-                  required
-                  placeholder="Magaca Ganacsiga / Huteelka"
-                  value={bizName}
-                  onChange={(e) => setBizName(e.target.value)}
-                  className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white outline-none"
-                />
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white outline-none"
-                >
+                <input type="text" required placeholder="Magaca Ganacsiga / Huteelka" value={bizName} onChange={(e) => setBizName(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white outline-none" />
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white outline-none">
                   <option value="Huteelo & Dalxiis">Huteelo &amp; Dalxiis</option>
                   <option value="Dhar & Kabo">Dhar &amp; Kabo</option>
                   <option value="Elektaroonik & Telefoono">Elektaroonik &amp; Telefoono</option>
@@ -187,22 +163,12 @@ export default function Dashboard() {
               </>
             )}
             {errorMsg && <p className="text-sm text-red-400 text-center">{errorMsg}</p>}
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3.5 rounded-xl cursor-pointer"
-            >
+            <button type="submit" disabled={busy} className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3.5 rounded-xl cursor-pointer">
               {busy ? "Sug..." : isRegister ? "Samee Akoonka" : "Soo Gal"}
             </button>
           </form>
           <div className="text-center pt-2 border-t border-white/10">
-            <button
-              onClick={() => {
-                setIsRegister(!isRegister);
-                setErrorMsg("");
-              }}
-              className="text-sm text-emerald-400 hover:underline cursor-pointer"
-            >
+            <button onClick={() => { setIsRegister(!isRegister); setErrorMsg(""); }} className="text-sm text-emerald-400 hover:underline cursor-pointer">
               {isRegister ? "Horay ma u lahayd akoon? Soo gal" : "Akoon ma lihid? Is diiwaangeli (7 Maalmood Bilaash)"}
             </button>
           </div>
@@ -211,36 +177,27 @@ export default function Dashboard() {
     );
   }
 
-  const expired =
-    biz.subscription_status === "expired" ||
-    new Date(biz.expires_at).getTime() < Date.now();
+  const expired = biz.subscription_status === "expired" || new Date(biz.expires_at).getTime() < Date.now();
 
   if (expired) {
     return (
       <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
         <div className="max-w-lg w-full bg-slate-900 border border-red-500/40 p-8 rounded-3xl text-center space-y-5">
           <h1 className="text-2xl font-bold text-red-400">Adeeggaaga Bisha Wuu Dhammaaday</h1>
-          <p className="text-slate-300">
-            Mudane/Marwo <span className="font-bold text-white">{biz.business_name}</span>, wakhtigii isticmaalka Kaaliye AI wuu dhammaaday.
-          </p>
+          <p className="text-slate-300">Mudane/Marwo <span className="font-bold text-white">{biz.business_name}</span>, wakhtigii isticmaalka Kaaliye AI wuu dhammaaday.</p>
           <div className="bg-slate-950 border border-white/10 p-5 rounded-2xl text-left space-y-2 text-sm">
             <p className="text-emerald-400 font-bold">Qiimaha Bisha: ${biz.monthly_fee} USD</p>
             <p className="text-slate-300">Ku soo dir lacagta bisha ($40) mid ka mid ah lambarradan:</p>
             <p className="text-white font-mono">ZAAD (Telesom): 0634509864</p>
             <p className="text-white font-mono">eDahab (Somtel): 0654509864</p>
           </div>
-          <button onClick={logout} className="text-sm text-slate-400 hover:text-white cursor-pointer">
-            Ka bax akoonkan
-          </button>
+          <button onClick={logout} className="text-sm text-slate-400 hover:text-white cursor-pointer">Ka bax akoonkan</button>
         </div>
       </main>
     );
   }
 
-  const daysLeft = Math.max(
-    0,
-    Math.ceil((new Date(biz.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-  );
+  const daysLeft = Math.max(0, Math.ceil((new Date(biz.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
   const isHotel = biz.category === "Huteelo & Dalxiis";
 
   return (
@@ -249,27 +206,18 @@ export default function Dashboard() {
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-lg font-bold">{biz.business_name}</h1>
-            <p className="text-xs text-emerald-400">
-              {biz.category} - {daysLeft} maalmood ayaa kuu haray (${biz.monthly_fee}/bishii)
-            </p>
+            <p className="text-xs text-emerald-400">{biz.category} - {daysLeft} maalmood ayaa kuu haray (${biz.monthly_fee}/bishii)</p>
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/" className="text-sm text-slate-300 hover:text-emerald-400">
-              Bogga Hore
-            </Link>
-            <button onClick={logout} className="text-sm bg-white/10 px-3 py-1.5 rounded-lg cursor-pointer">
-              Ka Bax
-            </button>
+            <Link href="/" className="text-sm text-slate-300 hover:text-emerald-400">Bogga Hore</Link>
+            <button onClick={logout} className="text-sm bg-white/10 px-3 py-1.5 rounded-lg cursor-pointer">Ka Bax</button>
           </div>
         </div>
       </header>
 
       <div className="max-w-6xl mx-auto px-6 py-10 grid lg:grid-cols-3 gap-8">
         <div className="bg-slate-900 border border-white/10 p-6 rounded-2xl h-fit">
-          <h2 className="text-xl font-bold text-emerald-400 mb-4">
-            {isHotel ? "Ku Dar Qol / Adeeg" : "Ku Dar Alaab Cusub"}
-          </h2>
+          <h2 className="text-xl font-bold text-emerald-400 mb-4">{isHotel ? "Ku Dar Qol / Adeeg" : "Ku Dar Alaab Cusub"}</h2>
           <form onSubmit={onAddItem} className="space-y-4">
-            <input
-              type="text"
-              required
+            <input type="text" required placeholder={isHotel ? "Nooca Qolka (VIP Room)" : "Magaca Alaabta"} value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white outline-none" />
+            <input type="number" step="0.01" required placeholder={isHotel ? "Qiimaha Habeenkii ($)" : "Qiimaha ($)"} value={price} onChange={(e) => setPrice(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white outline-none" />
