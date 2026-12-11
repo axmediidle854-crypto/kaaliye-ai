@@ -12,7 +12,6 @@ export default function Dashboard() {
   const [biz, setBiz] = useState<any>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-
   const [items, setItems] = useState<any[]>([]);
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
@@ -77,28 +76,24 @@ export default function Dashboard() {
           <p className="text-xs text-center text-emerald-400">7 Maalmood Bilaash • 3 Bilood $10/bishii • Kadib $40/bishii</p>
           <form onSubmit={onAuth} className="space-y-4">
             <input type="email" required placeholder="Email-ka dukaanka" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
-            {isReg && <input type="text" required placeholder="Magaca Dukaanka (tusaale: Hargeysa Shoes)" value={bizName} onChange={(e) => setBizName(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />}
+            {isReg && <input type="text" required placeholder="Magaca Dukaanka" value={bizName} onChange={(e) => setBizName(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />}
             {err && <p className="text-sm text-red-400 text-center">{err}</p>}
             <button type="submit" disabled={busy} className="w-full bg-emerald-500 text-slate-950 font-bold py-3.5 rounded-xl cursor-pointer">{busy ? "Sug..." : isReg ? "Fur Akoonka" : "Soo Gal"}</button>
           </form>
-          <button onClick={() => { setIsReg(!isReg); setErr(""); }} className="w-full text-sm text-emerald-400 hover:underline cursor-pointer">
-            {isReg ? "Akoon horay ma u lahayd? Soo gal" : "Akoon ma lihid? Is diiwaangeli (7 Maalmood Bilaash)"}
-          </button>
+          <button onClick={() => { setIsReg(!isReg); setErr(""); }} className="w-full text-sm text-emerald-400 hover:underline cursor-pointer">{isReg ? "Akoon ma leedahay? Soo gal" : "Is diiwaangeli (7 Maalmood Bilaash)"}</button>
         </div>
       </main>
     );
   }
 
-  const expired = biz.subscription_status === "expired" || new Date(biz.expires_at).getTime() < Date.now();
-  if (expired) {
+  if (biz.subscription_status === "expired" || new Date(biz.expires_at).getTime() < Date.now()) {
     return (
       <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
         <div className="max-w-lg w-full bg-slate-900 border border-red-500/40 p-8 rounded-3xl text-center space-y-5">
           <h1 className="text-2xl font-bold text-red-400">Adeeggaaga Bisha Wuu Dhammaaday</h1>
-          <p className="text-slate-300">Mudane/Marwo <span className="font-bold text-white">{biz.business_name}</span>, wakhtigii isticmaalka wuu dhammaaday oo shaqada si otomaatig ah ayaa loo xiray.</p>
+          <p className="text-slate-300">Mudane/Marwo <span className="font-bold text-white">{biz.business_name}</span>, wakhtigii isticmaalka wuu dhammaaday oo shaqada waa la xiray.</p>
           <div className="bg-slate-950 border border-white/10 p-5 rounded-2xl text-left space-y-2 text-sm">
-            <p className="text-emerald-400 font-bold">Qiimaha Bisha: ${biz.monthly_fee} USD (3-da bilood ee hore $10, kadib $40)</p>
-            <p className="text-slate-300">Ku soo dir lacagta lambarradan, kadibna rasiidka WhatsApp noogu soo dir:</p>
+            <p className="text-emerald-400 font-bold">Qiimaha: ${biz.monthly_fee}/bishii (3 bilood $10, kadib $40)</p>
             <p className="text-white font-mono">ZAAD (Telesom): 0634509864</p>
             <p className="text-white font-mono">eDahab (Somtel): 0654509864</p>
           </div>
@@ -112,44 +107,39 @@ export default function Dashboard() {
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
-      <header className="border-b border-white/10 bg-slate-900/60 px-6 py-4">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-lg font-bold">{biz.business_name} (Dhar &amp; Kabo)</h1>
-            <p className="text-xs text-emerald-400">{daysLeft} maalmood ayaa kuu haray • Qiimahaaga: ${biz.monthly_fee}/bishii • ZAAD: 0634509864 | eDahab: 0654509864</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <Link href="/" className="text-sm text-slate-300 hover:text-emerald-400">Bogga Hore</Link>
-            <button onClick={logout} className="text-sm bg-white/10 px-3 py-1.5 rounded-lg cursor-pointer">Ka Bax</button>
-          </div>
+      <header className="border-b border-white/10 bg-slate-900/60 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-lg font-bold">{biz.business_name} (Dhar &amp; Kabo)</h1>
+          <p className="text-xs text-emerald-400">{daysLeft} maalmood ayaa haray • ${biz.monthly_fee}/bishii • ZAAD: 0634509864 | eDahab: 0654509864</p>
+        </div>
+        <div className="flex items-center gap-4">
+          <Link href="/" className="text-sm text-slate-300 hover:text-emerald-400">Bogga Hore</Link>
+          <button onClick={logout} className="text-sm bg-white/10 px-3 py-1.5 rounded-lg cursor-pointer">Ka Bax</button>
         </div>
       </header>
-
       <div className="max-w-6xl mx-auto px-6 py-10 grid lg:grid-cols-3 gap-8">
-        <div className="bg-slate-900 border border-white/10 p-6 rounded-2xl h-fit">
-          <h2 className="text-xl font-bold text-emerald-400 mb-4">Ku Dar Dhar / Kabo Cusub</h2>
-          <form onSubmit={onAdd} className="space-y-4">
-            <input type="text" required placeholder="Magaca (tusaale: Kabo Nike / Shaati)" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
-            <input type="number" step="0.01" required placeholder="Qiimaha Caadiga ah ($)" value={price} onChange={(e) => setPrice(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
-            <input type="number" step="0.01" placeholder="Qiimaha Ugu Yar ee Gorgortanka ($)" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} className="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-4 py-2.5 text-white" />
-            <input type="url" placeholder="Link-ga Sawirka (https://...)" value={img} onChange={(e) => setImg(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
-            <textarea rows={2} placeholder="Size-yada & Midabada (tusaale: 40-44, Madow)" value={desc} onChange={(e) => setDesc(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
-            <button type="submit" disabled={busy} className="w-full bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl cursor-pointer">{busy ? "Kaydinayaa..." : "+ Kaydi Alaabta"}</button>
-            {msg && <p className="text-sm text-center text-emerald-400">{msg}</p>}
-          </form>
+        <form onSubmit={onAdd} className="bg-slate-900 border border-white/10 p-6 rounded-2xl h-fit space-y-4">
+          <h2 className="text-xl font-bold text-emerald-400">Ku Dar Dhar / Kabo</h2>
+          <input type="text" required placeholder="Magaca (tusaale: Kabo Nike)" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
+          <input type="number" step="0.01" required placeholder="Qiimaha Caadiga ah ($)" value={price} onChange={(e) => setPrice(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
+          <input type="number" step="0.01" placeholder="Qiimaha Ugu Yar ee Gorgortanka ($)" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} className="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-4 py-2.5 text-white" />
+          <input type="url" placeholder="Link-ga Sawirka (https://...)" value={img} onChange={(e) => setImg(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
+          <textarea rows={2} placeholder="Size-yada & Midabada" value={desc} onChange={(e) => setDesc(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
+          <button type="submit" disabled={busy} className="w-full bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl cursor-pointer">{busy ? "Kaydinayaa..." : "+ Kaydi Alaabta"}</button>
+          {msg && <p className="text-sm text-center text-emerald-400">{msg}</p>}
+        </form>
+        <div className="lg:col-span-2 grid sm:grid-cols-2 gap-4 h-fit">
+          {items.map((item) => (
+            <div key={item.id} className="bg-slate-900 border border-white/10 rounded-2xl overflow-hidden p-5 space-y-2">
+              {item.image_url && <img src={item.image_url} alt={item.name} className="w-full h-40 object-cover rounded-xl" />}
+              <div className="flex justify-between font-bold"><span>{item.name}</span><span className="text-emerald-400">${item.price}</span></div>
+              <p className="text-xs text-emerald-400">Gorgortanka ugu yar: ${item.min_price || item.price}</p>
+              {item.description && <p className="text-sm text-slate-400">{item.description}</p>}
+              <button onClick={() => onDel(item.id)} className="text-xs text-red-400 cursor-pointer">Tirtir</button>
+            </div>
+          ))}
         </div>
-
-        <div className="lg:col-span-2 space-y-4">
-          <h2 className="text-xl font-bold">Dharka &amp; Kabaha Bakhaarka ({items.length})</h2>
-          {items.length === 0 ? (
-            <div className="bg-slate-900/50 border border-white/10 rounded-2xl p-12 text-center text-slate-400">Weli wax alaab ah laguma darin. Ka bilow dhinaca bidix!</div>
-          ) : (
-            <div className="grid sm:grid-cols-2 gap-4">
-              {items.map((item) => (
-                <div key={item.id} className="bg-slate-900 border border-white/10 rounded-2xl overflow-hidden">
-                  {item.image_url && <img src={item.image_url} alt={item.name} className="w-full h-44 object-cover" />}
-                  <div className="p-5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-bold text-lg">{item.name}</h3>
-                      <span className="bg-emerald-500/20 text-emerald-300 font-bold px-3 py-1 rounded-lg text-sm">${item.price}</span>
-                    </div>
+      </div>
+    </main>
+  );
+}
