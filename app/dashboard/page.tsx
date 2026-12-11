@@ -8,16 +8,20 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env
 export default function Dashboard() {
   const [email, setEmail] = useState("");
   const [bizName, setBizName] = useState("");
+  const [location, setLocation] = useState("");
+  const [waNum, setWaNum] = useState("");
   const [isReg, setIsReg] = useState(false);
   const [biz, setBiz] = useState<any>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [waPhoneId, setWaPhoneId] = useState("");
+  const [waSaved, setWaSaved] = useState("");
   const [items, setItems] = useState<any[]>([]);
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [desc, setDesc] = useState("");
-  const [img, setImg] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
@@ -30,19 +34,27 @@ export default function Dashboard() {
     const { data, error } = await supabase.from("businesses").select("*").eq("owner_email", e.trim().toLowerCase()).single();
     setBusy(false);
     if (error || !data) { setErr("Email-kan lama helin. Dooro 'Is Diiwaangeli'."); localStorage.removeItem("kaaliye_biz_email"); return; }
-    setBiz(data); localStorage.setItem("kaaliye_biz_email", data.owner_email); loadItems(data.id);
+    setBiz(data); setWaPhoneId(data.whatsapp_phone_id || ""); setWaNum(data.whatsapp_number || "");
+    localStorage.setItem("kaaliye_biz_email", data.owner_email); loadItems(data.id);
   }
 
   async function onAuth(ev: React.FormEvent) {
     ev.preventDefault();
     const clean = email.trim().toLowerCase();
     if (!isReg) return loadBiz(clean);
-    if (!bizName.trim()) return setErr("Geli magaca dukaanka.");
+    if (!bizName.trim() || !location.trim() || !waNum.trim()) return setErr("Buuxi magaca, goobta, iyo WhatsApp-ka.");
     setBusy(true); setErr("");
-    const { data, error } = await supabase.from("businesses").insert([{ owner_email: clean, business_name: bizName.trim(), category: "Dhar & Kabo", monthly_fee: 10 }]).select().single();
+    const { data, error } = await supabase.from("businesses").insert([{ owner_email: clean, business_name: bizName.trim(), location: location.trim(), whatsapp_number: waNum.trim(), category: "Dhar & Kabo", monthly_fee: 10 }]).select().single();
     setBusy(false);
     if (error || !data) return setErr("Email-kan horay ayaa loo diiwaangeliyay.");
     setBiz(data); localStorage.setItem("kaaliye_biz_email", data.owner_email); loadItems(data.id);
+  }
+
+  async function saveWhatsApp(ev: React.FormEvent) {
+    ev.preventDefault();
+    if (!biz) return;
+    await supabase.from("businesses").update({ whatsapp_number: waNum.trim(), whatsapp_phone_id: waPhoneId.trim() }).eq("id", biz.id);
+    setWaSaved("WhatsApp-ka dukaanka si guul ah ayaa loo xiray!");
   }
 
   async function loadItems(id: string) {
@@ -53,11 +65,17 @@ export default function Dashboard() {
   async function onAdd(ev: React.FormEvent) {
     ev.preventDefault();
     if (!title || !price || !biz) return;
-    setBusy(true);
-    const { error } = await supabase.from("products").insert([{ business_id: biz.id, name: title, price: parseFloat(price), min_price: minPrice ? parseFloat(minPrice) : parseFloat(price), description: desc, image_url: img }]);
+    setBusy(true); setMsg("");
+    let uploadedUrl = "";
+    if (file) {
+      const fileName = `${biz.id}-${Date.now()}-${file.name}`;
+      const { error: upErr } = await supabase.storage.from("product-images").upload(fileName, file);
+      if (!upErr) { uploadedUrl = supabase.storage.from("product-images").getPublicUrl(fileName).data.publicUrl; }
+    }
+    const { error } = await supabase.from("products").insert([{ business_id: biz.id, name: title, price: parseFloat(price), min_price: minPrice ? parseFloat(minPrice) : parseFloat(price), description: desc, image_url: uploadedUrl }]);
     setBusy(false);
     if (error) setMsg("Khalad: " + error.message);
-    else { setMsg("Waa la kaydiyay!"); setTitle(""); setPrice(""); setMinPrice(""); setDesc(""); setImg(""); loadItems(biz.id); }
+    else { setMsg("Alaabta & sawirka waa la kaydiyay!"); setTitle(""); setPrice(""); setMinPrice(""); setDesc(""); setFile(null); loadItems(biz.id); }
   }
 
   async function onDel(id: string) {
@@ -73,10 +91,16 @@ export default function Dashboard() {
       <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-slate-900 border border-white/10 p-8 rounded-3xl space-y-5">
           <h1 className="text-2xl font-bold text-center">{isReg ? "Diiwaangeli Dukaan Dhar & Kabo" : "Soo Gal Dashboard-ka"}</h1>
-          <p className="text-xs text-center text-emerald-400">7 Maalmood Bilaash • 3 Bilood $10/bishii • Kadib $40/bishii</p>
-          <form onSubmit={onAuth} className="space-y-4">
+          <p className="text-xs text-center text-emerald-400">7 Maalmood Bilaash | 3 Bilood $10/bishii | Kadib $40/bishii</p>
+          <form onSubmit={onAuth} className="space-y-3">
             <input type="email" required placeholder="Email-ka dukaanka" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
-            {isReg && <input type="text" required placeholder="Magaca Dukaanka" value={bizName} onChange={(e) => setBizName(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />}
+            {isReg && (
+              <>
+                <input type="text" required placeholder="Magaca Dukaanka (tusaale: Hargeysa Fashion)" value={bizName} onChange={(e) => setBizName(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
+                <input type="text" required placeholder="Lambarka WhatsApp-ka Dukaanka (25263...)" value={waNum} onChange={(e) => setWaNum(e.target.value)} className="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-4 py-3 text-white" />
+                <input type="text" required placeholder="Goobta / Location-ka (tusaale: Suuqa Gobanimo, Hargeysa)" value={location} onChange={(e) => setLocation(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
+              </>
+            )}
             {err && <p className="text-sm text-red-400 text-center">{err}</p>}
             <button type="submit" disabled={busy} className="w-full bg-emerald-500 text-slate-950 font-bold py-3.5 rounded-xl cursor-pointer">{busy ? "Sug..." : isReg ? "Fur Akoonka" : "Soo Gal"}</button>
           </form>
@@ -109,37 +133,27 @@ export default function Dashboard() {
     <main className="min-h-screen bg-slate-950 text-white">
       <header className="border-b border-white/10 bg-slate-900/60 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg font-bold">{biz.business_name} (Dhar &amp; Kabo)</h1>
-          <p className="text-xs text-emerald-400">{daysLeft} maalmood ayaa haray • ${biz.monthly_fee}/bishii • ZAAD: 0634509864 | eDahab: 0654509864</p>
+          <h1 className="text-lg font-bold">{biz.business_name} | {biz.location}</h1>
+          <p className="text-xs text-emerald-400">{daysLeft} maalmood ayaa haray | ${biz.monthly_fee}/bishii | ZAAD: 0634509864 | eDahab: 0654509864</p>
         </div>
         <div className="flex items-center gap-4">
           <Link href="/" className="text-sm text-slate-300 hover:text-emerald-400">Bogga Hore</Link>
           <button onClick={logout} className="text-sm bg-white/10 px-3 py-1.5 rounded-lg cursor-pointer">Ka Bax</button>
         </div>
       </header>
-      <div className="max-w-6xl mx-auto px-6 py-10 grid lg:grid-cols-3 gap-8">
-        <form onSubmit={onAdd} className="bg-slate-900 border border-white/10 p-6 rounded-2xl h-fit space-y-4">
-          <h2 className="text-xl font-bold text-emerald-400">Ku Dar Dhar / Kabo</h2>
-          <input type="text" required placeholder="Magaca (tusaale: Kabo Nike)" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
-          <input type="number" step="0.01" required placeholder="Qiimaha Caadiga ah ($)" value={price} onChange={(e) => setPrice(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
-          <input type="number" step="0.01" placeholder="Qiimaha Ugu Yar ee Gorgortanka ($)" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} className="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-4 py-2.5 text-white" />
-          <input type="url" placeholder="Link-ga Sawirka (https://...)" value={img} onChange={(e) => setImg(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
-          <textarea rows={2} placeholder="Size-yada & Midabada" value={desc} onChange={(e) => setDesc(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2.5 text-white" />
-          <button type="submit" disabled={busy} className="w-full bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl cursor-pointer">{busy ? "Kaydinayaa..." : "+ Kaydi Alaabta"}</button>
-          {msg && <p className="text-sm text-center text-emerald-400">{msg}</p>}
+      <div className="max-w-6xl mx-auto px-6 py-8 space-y-8">
+        <form onSubmit={saveWhatsApp} className="bg-emerald-950/30 border border-emerald-500/30 p-5 rounded-2xl flex flex-wrap items-end gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-xs text-emerald-300 mb-1">Lambarka WhatsApp-ka Dukaanka (25263...)</label>
+            <input type="text" required value={waNum} onChange={(e) => setWaNum(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2 text-sm text-white" />
+          </div>
+          <div className="flex-1 min-w-[200px]">
+            <label className="block text-xs text-emerald-300 mb-1">WhatsApp Phone Number ID (Meta API)</label>
+            <input type="text" placeholder="Tusaale: 1092837465..." value={waPhoneId} onChange={(e) => setWaPhoneId(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2 text-sm text-white" />
+          </div>
+          <button type="submit" className="bg-emerald-500 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm cursor-pointer">Ku Xir WhatsApp-ka</button>
+          {waSaved && <p className="w-full text-xs text-emerald-400">{waSaved}</p>}
         </form>
-        <div className="lg:col-span-2 grid sm:grid-cols-2 gap-4 h-fit">
-          {items.map((item) => (
-            <div key={item.id} className="bg-slate-900 border border-white/10 rounded-2xl overflow-hidden p-5 space-y-2">
-              {item.image_url && <img src={item.image_url} alt={item.name} className="w-full h-40 object-cover rounded-xl" />}
-              <div className="flex justify-between font-bold"><span>{item.name}</span><span className="text-emerald-400">${item.price}</span></div>
-              <p className="text-xs text-emerald-400">Gorgortanka ugu yar: ${item.min_price || item.price}</p>
-              {item.description && <p className="text-sm text-slate-400">{item.description}</p>}
-              <button onClick={() => onDel(item.id)} className="text-xs text-red-400 cursor-pointer">Tirtir</button>
-            </div>
-          ))}
-        </div>
-      </div>
-    </main>
-  );
-}
+        <div className="grid lg:grid-cols-3 gap-8">
+          <form onSubmit={onAdd} className="bg-slate-900 border border-white/10 p-6 rounded-2xl h-fit space-y-4">
+            <h2 className="text-xl font-bold text-emerald-400">Ku Dar Dhar / Kabo</h2>
