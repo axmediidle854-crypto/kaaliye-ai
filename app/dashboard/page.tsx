@@ -96,9 +96,9 @@ export default function Dashboard() {
             <input type="email" required placeholder="Email-ka dukaanka" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
             {isReg && (
               <>
-                <input type="text" required placeholder="Magaca Dukaanka (tusaale: Hargeysa Fashion)" value={bizName} onChange={(e) => setBizName(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
-                <input type="text" required placeholder="Lambarka WhatsApp-ka Dukaanka (25263...)" value={waNum} onChange={(e) => setWaNum(e.target.value)} className="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-4 py-3 text-white" />
-                <input type="text" required placeholder="Goobta / Location-ka (tusaale: Suuqa Gobanimo, Hargeysa)" value={location} onChange={(e) => setLocation(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
+                <input type="text" required placeholder="Magaca Dukaanka" value={bizName} onChange={(e) => setBizName(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
+                <input type="text" required placeholder="Lambarka WhatsApp-ka (25263...)" value={waNum} onChange={(e) => setWaNum(e.target.value)} className="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-4 py-3 text-white" />
+                <input type="text" required placeholder="Goobta / Location-ka" value={location} onChange={(e) => setLocation(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
               </>
             )}
             {err && <p className="text-sm text-red-400 text-center">{err}</p>}
@@ -149,7 +149,7 @@ export default function Dashboard() {
           </div>
           <div className="flex-1 min-w-[200px]">
             <label className="block text-xs text-emerald-300 mb-1">WhatsApp Phone Number ID (Meta API)</label>
-            <input type="text" placeholder="Tusaale: 1092837465..." value={waPhoneId} onChange={(e) => setWaPhoneId(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2 text-sm text-white" />
+            <input type="text" placeholder="1092837465..." value={waPhoneId} onChange={(e) => setWaPhoneId(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2 text-sm text-white" />
           </div>
           <button type="submit" className="bg-emerald-500 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm cursor-pointer">Ku Xir WhatsApp-ka</button>
           {waSaved && <p className="w-full text-xs text-emerald-400">{waSaved}</p>}
