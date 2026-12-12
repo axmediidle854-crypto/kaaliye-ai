@@ -69,16 +69,19 @@ Shuruucda iibka iyo gorgortanka:
 
 Fariinta macmiilka: "${userText}"`;
 
-    const geminiRes = await fetch(
-      `https://googleapis.com{process.env.GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-        }),
-      }
-    );
+    const geminiUrl = [
+      "https://googleapis.com",
+      "/v1beta/models/gemini-2.5-flash:generateContent?key=",
+      process.env.GEMINI_API_KEY,
+    ].join("");
+
+    const geminiRes = await fetch(geminiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+      }),
+    });
     const geminiData = await geminiRes.json();
     let reply =
       geminiData.candidates?.[0]?.content?.parts?.[0]?.text ||
@@ -106,7 +109,13 @@ Fariinta macmiilka: "${userText}"`;
 }
 
 async function sendWhatsApp(phoneId: string, to: string, payload: any) {
-  await fetch(`https://facebook.com{phoneId}/messages`, {
+  const fbUrl = [
+    "https://facebook.com",
+    phoneId,
+    "/messages",
+  ].join("");
+
+  await fetch(fbUrl, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
