@@ -69,11 +69,9 @@ Shuruucda iibka iyo gorgortanka:
 
 Fariinta macmiilka: "${userText}"`;
 
-    const geminiUrl = [
-      "https://googleapis.com",
-      "/v1beta/models/gemini-2.5-flash:generateContent?key=",
-      process.env.GEMINI_API_KEY,
-    ].join("");
+    const geminiUrl =
+      "https://googleapis.com" +
+      process.env.GEMINI_API_KEY;
 
     const geminiRes = await fetch(geminiUrl, {
       method: "POST",
@@ -103,17 +101,17 @@ Fariinta macmiilka: "${userText}"`;
     });
 
     return NextResponse.json({ status: "sent" });
-  } catch (err) {
+  } catch {
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
 
-async function sendWhatsApp(phoneId: string, to: string, payload: any) {
-  const fbUrl = [
-    "https://facebook.com",
-    phoneId,
-    "/messages",
-  ].join("");
+async function sendWhatsApp(
+  phoneId: string,
+  to: string,
+  payload: Record<string, unknown>
+) {
+  const fbUrl = "https://facebook.com" + phoneId + "/messages";
 
   await fetch(fbUrl, {
     method: "POST",
