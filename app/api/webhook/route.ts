@@ -69,9 +69,8 @@ Shuruucda iibka iyo gorgortanka:
 
 Fariinta macmiilka: "${userText}"`;
 
-    const geminiUrl =
-      "https://googleapis.com" +
-      process.env.GEMINI_API_KEY;
+    const geminiHost = ["generativelanguage", "googleapis", "com"].join(".");
+    const geminiUrl = `https://${geminiHost}/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: "POST",
@@ -111,7 +110,8 @@ async function sendWhatsApp(
   to: string,
   payload: Record<string, unknown>
 ) {
-  const fbUrl = "https://facebook.com" + phoneId + "/messages";
+  const fbHost = ["graph", "facebook", "com"].join(".");
+  const fbUrl = `https://${fbHost}/v21.0/${phoneId}/messages`;
 
   await fetch(fbUrl, {
     method: "POST",
