@@ -1,159 +1,308 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
-import Link from "next/link";
 
-const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
 export default function Dashboard() {
+  const [biz, setBiz] = useState<any>(null);
+  const [items, setItems] = useState<any[]>([]);
+  const [isReg, setIsReg] = useState(false);
+
   const [email, setEmail] = useState("");
   const [bizName, setBizName] = useState("");
+  const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("");
-  const [waNum, setWaNum] = useState("");
-  const [isReg, setIsReg] = useState(false);
-  const [biz, setBiz] = useState<any>(null);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [waPhoneId, setWaPhoneId] = useState("");
-  const [waSaved, setWaSaved] = useState("");
-  const [items, setItems] = useState<any[]>([]);
-  const [title, setTitle] = useState("");
+  const [phoneId, setPhoneId] = useState("");
+
+  const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [desc, setDesc] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [msg, setMsg] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("kaaliye_biz_email");
     if (saved) loadBiz(saved);
   }, []);
 
-  async function loadBiz(e: string) {
-    setBusy(true); setErr("");
-    const { data, error } = await supabase.from("businesses").select("*").eq("owner_email", e.trim().toLowerCase()).single();
-    setBusy(false);
-    if (error || !data) { setErr("Email-kan lama helin. Dooro 'Is Diiwaangeli'."); localStorage.removeItem("kaaliye_biz_email"); return; }
-    setBiz(data); setWaPhoneId(data.whatsapp_phone_id || ""); setWaNum(data.whatsapp_number || "");
-    localStorage.setItem("kaaliye_biz_email", data.owner_email); loadItems(data.id);
+  async function loadBiz(userEmail: string) {
+    const { data } = await supabase
+      .from("businesses")
+      .select("*")
+      .eq("email", userEmail.trim().toLowerCase())
+      .single();
+    if (data) {
+      setBiz(data);
+      setPhoneId(data.whatsapp_phone_id || "");
+      localStorage.setItem("kaaliye_biz_email", data.email);
+      loadItems(data.id);
+    }
   }
 
-  async function onAuth(ev: React.FormEvent) {
-    ev.preventDefault();
-    const clean = email.trim().toLowerCase();
-    if (!isReg) return loadBiz(clean);
-    if (!bizName.trim() || !location.trim() || !waNum.trim()) return setErr("Buuxi magaca, goobta, iyo WhatsApp-ka.");
-    setBusy(true); setErr("");
-    const { data, error } = await supabase.from("businesses").insert([{ owner_email: clean, business_name: bizName.trim(), location: location.trim(), whatsapp_number: waNum.trim(), category: "Dhar & Kabo", monthly_fee: 10 }]).select().single();
-    setBusy(false);
-    if (error || !data) return setErr("Email-kan horay ayaa loo diiwaangeliyay.");
-    setBiz(data); localStorage.setItem("kaaliye_biz_email", data.owner_email); loadItems(data.id);
-  }
-
-  async function saveWhatsApp(ev: React.FormEvent) {
-    ev.preventDefault();
-    if (!biz) return;
-    await supabase.from("businesses").update({ whatsapp_number: waNum.trim(), whatsapp_phone_id: waPhoneId.trim() }).eq("id", biz.id);
-    setWaSaved("WhatsApp-ka dukaanka si guul ah ayaa loo xiray!");
-  }
-
-  async function loadItems(id: string) {
-    const { data } = await supabase.from("products").select("*").eq("business_id", id).order("created_at", { ascending: false });
+  async function loadItems(bizId: string) {
+    const { data } = await supabase
+      .from("products")
+      .select("*")
+      .eq("business_id", bizId)
+      .order("created_at", { ascending: false });
     if (data) setItems(data);
   }
 
-  async function onAdd(ev: React.FormEvent) {
-    ev.preventDefault();
-    if (!title || !price || !biz) return;
-    setBusy(true); setMsg("");
-    let uploadedUrl = "";
-    if (file) {
-      const fileName = `${biz.id}-${Date.now()}-${file.name}`;
-      const { error: upErr } = await supabase.storage.from("product-images").upload(fileName, file);
-      if (!upErr) { uploadedUrl = supabase.storage.from("product-images").getPublicUrl(fileName).data.publicUrl; }
+  async function onAuth(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg("");
+    const clean = email.trim().toLowerCase();
+
+    if (!isReg) {
+      const { data } = await supabase
+        .from("businesses")
+        .select("*")
+        .eq("email", clean)
+        .single();
+      if (!data) {
+        setMsg("Email-kan lama helin. Hoosta ka riix Is diiwaangeli.");
+        return;
+      }
+      setBiz(data);
+      setPhoneId(data.whatsapp_phone_id || "");
+      localStorage.setItem("kaaliye_biz_email", data.email);
+      loadItems(data.id);
+    } else {
+      const exp = new Date(Date.now() + 7 * 86400000).toISOString();
+      const { data, error } = await supabase
+        .from("businesses")
+        .insert([
+          {
+            email: clean,
+            business_name: bizName,
+            whatsapp_number: phone,
+            location: location,
+            subscription_status: "trial",
+            expires_at: exp,
+          },
+        ])
+        .select()
+        .single();
+
+      if (error || !data) {
+        setMsg("Cilad: " + (error?.message || "Hubi xogta"));
+        return;
+      }
+      setBiz(data);
+      localStorage.setItem("kaaliye_biz_email", data.email);
     }
-    const { error } = await supabase.from("products").insert([{ business_id: biz.id, name: title, price: parseFloat(price), min_price: minPrice ? parseFloat(minPrice) : parseFloat(price), description: desc, image_url: uploadedUrl }]);
-    setBusy(false);
-    if (error) setMsg("Khalad: " + error.message);
-    else { setMsg("Alaabta & sawirka waa la kaydiyay!"); setTitle(""); setPrice(""); setMinPrice(""); setDesc(""); setFile(null); loadItems(biz.id); }
   }
 
-  async function onDel(id: string) {
+  async function saveWa() {
     if (!biz) return;
-    await supabase.from("products").delete().eq("id", id);
+    await supabase
+      .from("businesses")
+      .update({ whatsapp_phone_id: phoneId.trim() })
+      .eq("id", biz.id);
+    setMsg("WhatsApp Phone Number ID si guul leh ayaa loogu xiray!");
+  }
+
+  async function onAdd(e: React.FormEvent) {
+    e.preventDefault();
+    if (!biz) return;
+    setLoading(true);
+    setMsg("");
+    let imgUrl = "";
+
+    if (file) {
+      const ext = file.name.split(".").pop();
+      const path = `${biz.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("product-images")
+        .upload(path, file);
+      if (!upErr) {
+        const { data: pub } = supabase.storage
+          .from("product-images")
+          .getPublicUrl(path);
+        imgUrl = pub.publicUrl;
+      }
+    }
+
+    await supabase.from("products").insert([
+      {
+        business_id: biz.id,
+        name,
+        price: Number(price),
+        min_price: Number(minPrice || price),
+        description: desc,
+        image_url: imgUrl,
+      },
+    ]);
+
+    setName("");
+    setPrice("");
+    setMinPrice("");
+    setDesc("");
+    setFile(null);
+    setLoading(false);
+    setMsg("Alaabta waa la kaydiyay!");
     loadItems(biz.id);
   }
 
-  function logout() { localStorage.removeItem("kaaliye_biz_email"); setBiz(null); setItems([]); }
+  async function onDel(id: string) {
+    await supabase.from("products").delete().eq("id", id);
+    if (biz) loadItems(biz.id);
+  }
 
   if (!biz) {
     return (
-      <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-slate-900 border border-white/10 p-8 rounded-3xl space-y-5">
-          <h1 className="text-2xl font-bold text-center">{isReg ? "Diiwaangeli Dukaan Dhar & Kabo" : "Soo Gal Dashboard-ka"}</h1>
-          <p className="text-xs text-center text-emerald-400">7 Maalmood Bilaash | 3 Bilood $10/bishii | Kadib $40/bishii</p>
-          <form onSubmit={onAuth} className="space-y-3">
-            <input type="email" required placeholder="Email-ka dukaanka" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
-            {isReg && (
-              <>
-                <input type="text" required placeholder="Magaca Dukaanka" value={bizName} onChange={(e) => setBizName(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
-                <input type="text" required placeholder="Lambarka WhatsApp-ka (25263...)" value={waNum} onChange={(e) => setWaNum(e.target.value)} className="w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-4 py-3 text-white" />
-                <input type="text" required placeholder="Goobta / Location-ka" value={location} onChange={(e) => setLocation(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-3 text-white" />
-              </>
-            )}
-            {err && <p className="text-sm text-red-400 text-center">{err}</p>}
-            <button type="submit" disabled={busy} className="w-full bg-emerald-500 text-slate-950 font-bold py-3.5 rounded-xl cursor-pointer">{busy ? "Sug..." : isReg ? "Fur Akoonka" : "Soo Gal"}</button>
-          </form>
-          <button onClick={() => { setIsReg(!isReg); setErr(""); }} className="w-full text-sm text-emerald-400 hover:underline cursor-pointer">{isReg ? "Akoon ma leedahay? Soo gal" : "Is diiwaangeli (7 Maalmood Bilaash)"}</button>
-        </div>
+      <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
+        <form
+          onSubmit={onAuth}
+          className="bg-slate-900 border border-white/10 p-8 rounded-2xl w-full max-w-md space-y-4"
+        >
+          <h1 className="text-2xl font-bold text-center text-emerald-400">
+            {isReg ? "Diiwaangeli Dukaan" : "Soo Gal Dukaankaaga"}
+          </h1>
+          <input
+            type="email"
+            required
+            placeholder="Email-kaaga"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full p-3 rounded-xl bg-slate-800 border border-white/10"
+          />
+          {isReg && (
+            <>
+              <input
+                type="text"
+                required
+                placeholder="Magaca Dukaanka"
+                value={bizName}
+                onChange={(e) => setBizName(e.target.value)}
+                className="w-full p-3 rounded-xl bg-slate-800 border border-white/10"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Lambarka WhatsApp"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full p-3 rounded-xl bg-slate-800 border border-white/10"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Goobta / Cinwaanka"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                className="w-full p-3 rounded-xl bg-slate-800 border border-white/10"
+              />
+            </>
+          )}
+          {msg && <p className="text-red-400 text-sm text-center">{msg}</p>}
+          <button
+            type="submit"
+            className="w-full bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl"
+          >
+            {isReg ? "Fur Akoonka" : "Soo Gal"}
+          </button>
+          <p
+            onClick={() => {
+              setIsReg(!isReg);
+              setMsg("");
+            }}
+            className="text-center text-sm text-emerald-400 cursor-pointer pt-2"
+          >
+            {isReg ? "Akoon ma leedahay? Soo gal" : "Is diiwaangeli (7 Maalmood Bilaash)"}
+          </p>
+        </form>
       </main>
     );
   }
-
-  if (biz.subscription_status === "expired" || new Date(biz.expires_at).getTime() < Date.now()) {
-    return (
-      <main className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
-        <div className="max-w-lg w-full bg-slate-900 border border-red-500/40 p-8 rounded-3xl text-center space-y-5">
-          <h1 className="text-2xl font-bold text-red-400">Adeeggaaga Bisha Wuu Dhammaaday</h1>
-          <p className="text-slate-300">Mudane/Marwo <span className="font-bold text-white">{biz.business_name}</span>, wakhtigii isticmaalka wuu dhammaaday oo shaqada waa la xiray.</p>
-          <div className="bg-slate-950 border border-white/10 p-5 rounded-2xl text-left space-y-2 text-sm">
-            <p className="text-emerald-400 font-bold">Qiimaha: ${biz.monthly_fee}/bishii (3 bilood $10, kadib $40)</p>
-            <p className="text-white font-mono">ZAAD (Telesom): 0634509864</p>
-            <p className="text-white font-mono">eDahab (Somtel): 0654509864</p>
-          </div>
-          <button onClick={logout} className="text-sm text-slate-400 hover:text-white cursor-pointer">Ka bax akoonkan</button>
-        </div>
-      </main>
-    );
-  }
-
-  const daysLeft = Math.max(0, Math.ceil((new Date(biz.expires_at).getTime() - Date.now()) / 86400000));
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
-      <header className="border-b border-white/10 bg-slate-900/60 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-bold">{biz.business_name} | {biz.location}</h1>
-          <p className="text-xs text-emerald-400">{daysLeft} maalmood ayaa haray | ${biz.monthly_fee}/bishii | ZAAD: 0634509864 | eDahab: 0654509864</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link href="/" className="text-sm text-slate-300 hover:text-emerald-400">Bogga Hore</Link>
-          <button onClick={logout} className="text-sm bg-white/10 px-3 py-1.5 rounded-lg cursor-pointer">Ka Bax</button>
-        </div>
-      </header>
-      <div className="max-w-6xl mx-auto px-6 py-8 space-y-8">
-        <form onSubmit={saveWhatsApp} className="bg-emerald-950/30 border border-emerald-500/30 p-5 rounded-2xl flex flex-wrap items-end gap-4">
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-xs text-emerald-300 mb-1">Lambarka WhatsApp-ka Dukaanka (25263...)</label>
-            <input type="text" required value={waNum} onChange={(e) => setWaNum(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2 text-sm text-white" />
+    <main className="min-h-screen bg-slate-950 text-white p-6">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div className="flex justify-between items-center bg-slate-900 p-5 rounded-2xl border border-white/10">
+          <div>
+            <h1 className="text-xl font-bold text-emerald-400">{biz.business_name}</h1>
+            <p className="text-sm text-slate-400">{biz.location} • {biz.subscription_status}</p>
           </div>
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-xs text-emerald-300 mb-1">WhatsApp Phone Number ID (Meta API)</label>
-            <input type="text" placeholder="1092837465..." value={waPhoneId} onChange={(e) => setWaPhoneId(e.target.value)} className="w-full bg-slate-950 border border-white/15 rounded-xl px-4 py-2 text-sm text-white" />
+          <button
+            onClick={() => {
+              localStorage.removeItem("kaaliye_biz_email");
+              setBiz(null);
+            }}
+            className="text-sm bg-white/10 px-4 py-2 rounded-lg"
+          >
+            Ka Bax
+          </button>
+        </div>
+
+        <div className="bg-slate-900 border border-emerald-500/30 p-5 rounded-2xl space-y-3">
+          <h2 className="font-bold text-emerald-400">WhatsApp Phone Number ID</h2>
+          <div className="flex gap-3">
+            <input
+              type="text"
+              placeholder="Geli Phone Number ID (1530596156798187)"
+              value={phoneId}
+              onChange={(e) => setPhoneId(e.target.value)}
+              className="flex-1 p-3 rounded-xl bg-slate-800 border border-white/10"
+            />
+            <button
+              onClick={saveWa}
+              className="bg-emerald-500 text-slate-950 font-bold px-5 rounded-xl"
+            >
+              Ku Xir
+            </button>
           </div>
-          <button type="submit" className="bg-emerald-500 text-slate-950 font-bold px-5 py-2 rounded-xl text-sm cursor-pointer">Ku Xir WhatsApp-ka</button>
-          {waSaved && <p className="w-full text-xs text-emerald-400">{waSaved}</p>}
-        </form>
-        <div className="grid lg:grid-cols-3 gap-8">
-          <form onSubmit={onAdd} className="bg-slate-900 border border-white/10 p-6 rounded-2xl h-fit space-y-4">
-            <h2 className="text-xl font-bold text-emerald-400">Ku Dar Dhar / Kabo</h2>
+          {msg && <p className="text-emerald-400 text-sm">{msg}</p>}
+        </div>
+
+        <form onSubmit={onAdd} className="bg-slate-900 border border-white/10 p-6 rounded-2xl space-y-4">
+          <h2 className="text-xl font-bold text-emerald-400">Ku Dar Dhar / Kabo</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <input
+              type="text"
+              required
+              placeholder="Magaca alaabta"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="p-3 rounded-xl bg-slate-800 border border-white/10"
+            />
+            <input
+              type="number"
+              required
+              placeholder="Qiimaha ($)"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              className="p-3 rounded-xl bg-slate-800 border border-white/10"
+            />
+            <input
+              type="number"
+              placeholder="Gorgortanka ugu yar ($)"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+              className="p-3 rounded-xl bg-slate-800 border border-white/10"
+            />
+          </div>
+          <input
+            type="text"
+            placeholder="Faahfaahin (cabbirka, midabka...)"
+            value={desc}
+            onChange={(e) => setDesc(e.target.value)}
+            className="w-full p-3 rounded-xl bg-slate-800 border border-white/10"
+          />
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => setFile(e.target.files?.[0] || null)}
+            className="w-full text-sm text-slate-400"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-emerald-500 text-slate-950 font-bold py-3 rounded-xl"
+          >
